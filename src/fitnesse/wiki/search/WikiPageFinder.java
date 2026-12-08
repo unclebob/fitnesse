@@ -6,7 +6,6 @@ import fitnesse.wiki.PagePruningStrategy;
 import fitnesse.wiki.WikiPage;
 
 public abstract class WikiPageFinder implements PageFinder {
-
   private WikiPageTraverser traverser;
 
   protected WikiPageFinder(TraversalListener<? super WikiPage> observer) {
@@ -15,13 +14,34 @@ public abstract class WikiPageFinder implements PageFinder {
 
   protected abstract boolean pageMatches(WikiPage page);
 
+  /**
+   * @return false if {@link #pageMatches(WikiPage)} does not look at the page data, so it need not be loaded ahead.
+   */
+  protected boolean readsPageData() {
+    return true;
+  }
+
   @Override
   public void search(WikiPage page) {
-    page.getPageCrawler().traverse(traverser, new NoPruningStrategy());
+    search(page, new NoPruningStrategy());
   }
 
   public void search(WikiPage page, PagePruningStrategy strategy) {
-    page.getPageCrawler().traverse(traverser, strategy);
+    search(page, strategy, 1);
+  }
+
+  /**
+   * @param page page to start searching at
+   * @param strategy pages to leave out
+   * @param threads number of threads to load pages with: 1 searches on the calling thread only,
+   *                more load pages ahead on that many worker threads
+   */
+  public void search(WikiPage page, PagePruningStrategy strategy, int threads) {
+    if (threads <= 1) {
+      page.getPageCrawler().traverse(traverser, strategy);
+    } else {
+      new ParallelTraversal(traverser, strategy, readsPageData(), threads).traverse(page);
+    }
   }
 }
 
