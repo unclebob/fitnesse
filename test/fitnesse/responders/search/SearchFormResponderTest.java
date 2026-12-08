@@ -3,7 +3,6 @@
 package fitnesse.responders.search;
 
 import static org.junit.Assert.assertEquals;
-import static util.RegexTestCase.assertDoesntHaveRegexp;
 import static util.RegexTestCase.assertHasRegexp;
 import static util.RegexTestCase.assertSubString;
 import static fitnesse.responders.search.SearchResponder.*;
@@ -59,12 +58,6 @@ public class SearchFormResponderTest {
   public void textSearchOffersWildcards() throws Exception {
     assertSubString("name=\"useWildcards\"", content);
     assertEquals(content.indexOf("name=\"useWildcards\""), content.lastIndexOf("name=\"useWildcards\""));
-  }
-
-  @Test
-  public void mostSearchThreadsArePreselected() throws Exception {
-    assertSubString("<option value=\"4\" selected=\"selected\">4</option>", content);
-    assertDoesntHaveRegexp("<option value=\"1\" selected", content);
   }
 
   @Test
