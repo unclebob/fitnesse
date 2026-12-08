@@ -17,6 +17,7 @@ public class FitTestSystem implements TestSystem, FitClientListener {
   private Deque<TestPage> processingQueue = new LinkedList<>();
   private TestPage currentTestPage;
   private boolean testSystemIsStopped;
+  private boolean killed;
 
   public FitTestSystem(String testSystemName, CommandRunningFitClient fitClient) {
     this.testSystemListener = new CompositeTestSystemListener();
@@ -42,8 +43,8 @@ public class FitTestSystem implements TestSystem, FitClientListener {
 
   @Override
   public void runTests(TestPage pageToTest) throws TestExecutionException {
-    processingQueue.addLast(pageToTest);
     String html = pageToTest.getHtml();
+    queueTestPage(pageToTest);
     try {
       if (html.isEmpty())
         client.send(EMPTY_PAGE_CONTENT);
@@ -76,6 +77,9 @@ public class FitTestSystem implements TestSystem, FitClientListener {
 
   @Override
   public void kill() {
+    synchronized (this) {
+      killed = true;
+    }
     client.kill();
   }
 
@@ -85,7 +89,7 @@ public class FitTestSystem implements TestSystem, FitClientListener {
   }
 
   @Override
-  public void testOutputChunk(String output) {
+  public synchronized void testOutputChunk(String output) {
     if (currentTestPage == null) {
       currentTestPage = processingQueue.removeFirst();
       testSystemListener.testStarted(currentTestPage);
@@ -94,19 +98,35 @@ public class FitTestSystem implements TestSystem, FitClientListener {
   }
 
   @Override
-  public void testComplete(TestSummary testSummary) {
+  public synchronized void testComplete(TestSummary testSummary) {
     assert currentTestPage != null;
     try {
       testSystemListener.testComplete(currentTestPage, testSummary);
     } finally {
       currentTestPage = null;
     }
+    // the test process goes on with the next page it was sent
+    startNextTestPageIfIdle();
+  }
+
+  // A page starts when the test process takes it up, not with its first output, which Fit only sends when the first
+  // table is finished: when it is sent while no page runs, otherwise when the page before it completes.
+  private synchronized void queueTestPage(TestPage testPage) {
+    processingQueue.addLast(testPage);
+    startNextTestPageIfIdle();
+  }
+
+  private void startNextTestPageIfIdle() {
+    if (currentTestPage == null && !killed && !processingQueue.isEmpty()) {
+      currentTestPage = processingQueue.removeFirst();
+      testSystemListener.testStarted(currentTestPage);
+    }
   }
 
   @Override
   public void exceptionOccurred(Throwable t) {
     try {
-      client.kill();
+      kill();
     } finally {
       testSystemStopped(t);
     }
@@ -116,7 +136,7 @@ public class FitTestSystem implements TestSystem, FitClientListener {
     testSystemListener.testSystemStarted(testSystem);
   }
 
-  private void testSystemStopped(Throwable throwable) {
+  private synchronized void testSystemStopped(Throwable throwable) {
     if (testSystemIsStopped) return;
     testSystemIsStopped = true;
     testSystemListener.testSystemStopped(this, throwable);
