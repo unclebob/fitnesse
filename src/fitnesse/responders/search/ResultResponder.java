@@ -47,9 +47,9 @@ public abstract class ResultResponder extends ChunkingResponder implements
   static final String SEARCH_ATTRIBUTE_SKIP = PropertyPRUNE;
   static final String[] SPECIAL_ATTRIBUTES = { "SetUp", "TearDown" };
   static final String INCLUDE_SYMBOLIC_LINKS = "includeSymLinks";
-  static final String SEARCH_THREADS = "searchThreads";
   static final String SEARCH_SCOPE_PAGE_ONLY = "pageOnly";
   static final String INCLUDE_SYMBOLIC_LINKS_PROPERTY = "Search.includeSymLinks";
+  static final String SEARCH_THREADS_PROPERTY = "Search.threads";
 
   private long searchStartTime;
   private long searchEndTime;
@@ -153,33 +153,21 @@ public abstract class ResultResponder extends ChunkingResponder implements
   }
 
   /**
-   * @return the number of threads to load pages with, as requested; 1 by default.
+   * @return the number of threads to load pages with: the Search.threads property, 1 by default.
    */
   public int getSearchThreads() {
+    return searchThreads(context.getProperty(SEARCH_THREADS_PROPERTY));
+  }
+
+  static int searchThreads(String property) {
+    if (property == null) {
+      return 1;
+    }
     try {
-      int threads = Integer.parseInt(request.getInput(SEARCH_THREADS));
-      return Math.max(1, Math.min(threads, WikiPageFinder.MAX_THREADS));
+      return Math.max(1, Integer.parseInt(property.trim()));
     } catch (NumberFormatException e) {
       return 1;
     }
-  }
-
-  /**
-   * @return the number of threads to preselect on the search form: as requested, or the most threads by default.
-   */
-  public int getSelectedSearchThreads() {
-    return request.hasInput(SEARCH_THREADS) ? getSearchThreads() : WikiPageFinder.MAX_THREADS;
-  }
-
-  /**
-   * @return the numbers of threads to choose from.
-   */
-  public int[] getSearchThreadChoices() {
-    int[] choices = new int[WikiPageFinder.MAX_THREADS];
-    for (int i = 0; i < choices.length; i++) {
-      choices[i] = i + 1;
-    }
-    return choices;
   }
 
   /**

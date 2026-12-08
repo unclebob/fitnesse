@@ -6,8 +6,6 @@ import fitnesse.wiki.PagePruningStrategy;
 import fitnesse.wiki.WikiPage;
 
 public abstract class WikiPageFinder implements PageFinder {
-  public static final int MAX_THREADS = 4;
-
   private WikiPageTraverser traverser;
 
   protected WikiPageFinder(TraversalListener<? super WikiPage> observer) {
@@ -36,13 +34,13 @@ public abstract class WikiPageFinder implements PageFinder {
    * @param page page to start searching at
    * @param strategy pages to leave out
    * @param threads number of threads to load pages with: 1 searches on the calling thread only,
-   *                more load pages ahead on that many worker threads (at most {@link #MAX_THREADS})
+   *                more load pages ahead on that many worker threads
    */
   public void search(WikiPage page, PagePruningStrategy strategy, int threads) {
     if (threads <= 1) {
       page.getPageCrawler().traverse(traverser, strategy);
     } else {
-      new ParallelTraversal(traverser, strategy, readsPageData(), Math.min(threads, MAX_THREADS)).traverse(page);
+      new ParallelTraversal(traverser, strategy, readsPageData(), threads).traverse(page);
     }
   }
 }

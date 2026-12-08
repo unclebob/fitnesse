@@ -157,6 +157,21 @@ public class SearchResponderTest {
   }
 
   @Test
+  public void testLeadingAndTrailingWhitespaceIsIgnored() throws Exception {
+    String content = getResponseContentUsingSearchString("  something  ");
+
+    assertHasRegexp("SomePage", content);
+    assertDoesntHaveRegexp("No pages matched your search criteria.", content);
+  }
+
+  @Test
+  public void testOnlyWhitespaceBringsUpNoResults() throws Exception {
+    String content = getResponseContentUsingSearchString("   ");
+
+    assertSubString("No pages matched your search criteria.", content);
+  }
+
+  @Test
   public void testTableSorterScript() throws Exception {
     String content = getResponseContentUsingSearchString("something");
     // test only small part, since output is chunked
@@ -317,17 +332,12 @@ public class SearchResponderTest {
   }
 
   @Test
-  public void searchThreadsDefaultToOneAndAreLimited() {
-    responder.setRequest(request);
-    assertEquals(1, responder.getSearchThreads());
-    request.addInput("searchThreads", "3");
-    assertEquals(3, responder.getSearchThreads());
-    request.addInput("searchThreads", "99");
-    assertEquals(4, responder.getSearchThreads());
-    request.addInput("searchThreads", "0");
-    assertEquals(1, responder.getSearchThreads());
-    request.addInput("searchThreads", "many");
-    assertEquals(1, responder.getSearchThreads());
+  public void searchThreadsComeFromThePropertyAndDefaultToOne() {
+    assertEquals(1, ResultResponder.searchThreads(null));
+    assertEquals(3, ResultResponder.searchThreads("3"));
+    assertEquals(8, ResultResponder.searchThreads(" 8 "));
+    assertEquals(1, ResultResponder.searchThreads("0"));
+    assertEquals(1, ResultResponder.searchThreads("many"));
   }
 
   @Test
@@ -336,9 +346,12 @@ public class SearchResponderTest {
     request.addInput("searchScope", "root");
     request.addInput("includeSymLinks", "on");
     String sequential = getResponseContentUsingSearchString("linked content");
-    request.addInput("searchThreads", "4");
+    assertEquals(1, responder.getSearchThreads());
+    useContextWithProperty("Search.threads", "4");
+    addSymbolicLinkToLinkedPage();
     String parallel = getResponseContentUsingSearchString("linked content");
 
+    assertEquals(4, responder.getSearchThreads());
     assertEquals(resultRows(sequential), resultRows(parallel));
     assertTrue(resultRows(parallel).contains("SomePage.SymLink.InnerLink"));
   }

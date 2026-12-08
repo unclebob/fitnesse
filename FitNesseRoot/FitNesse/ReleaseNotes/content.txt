@@ -1,7 +1,9 @@
 !2 Pending Changes
+ * Fixed a small bug when using the search function. Leading and trailing white spaces no longer give an empty result list ([[1643][https://github.com/unclebob/fitnesse/pull/1643]]).
+ * New !-runningTests-! responder lists the running tests and suites as JSON, or reports whether the run with a given id is still running ([[1628][https://github.com/unclebob/fitnesse/pull/1628]]).
  * New property ''Search.includeSymLinks=false'' (or query parameter ''includeSymLinks=false'') makes search and search & replace skip symbolic links; search results show which pages are reached via a symbolic link and how long the search took ([[1636][https://github.com/unclebob/fitnesse/pull/1636]]).
  * Faster title search: when symbolic links are skipped, page files are no longer read just to find child pages ([[1637][https://github.com/unclebob/fitnesse/pull/1637]]).
- * Searches can read pages with up to 4 threads in parallel (''Threads'' on the search form, query parameter ''searchThreads'') ([[1637][https://github.com/unclebob/fitnesse/pull/1637]]).
+ * New property ''Search.threads'' lets searches read pages with several threads in parallel; 1, the default, searches sequentially ([[1637][https://github.com/unclebob/fitnesse/pull/1637]]).
  * Text search supports * as wildcard when ''Use wildcards'' is checked (query parameter ''useWildcards'') ([[1638][https://github.com/unclebob/fitnesse/pull/1638]]).
  * Search & replace has a ''Dry run'' (query parameter ''dryRun'') that shows the changed lines before and after, side by side, without saving anything ([[1639][https://github.com/unclebob/fitnesse/pull/1639]]).
  * Search & replace can change the current page only, without its children (query parameter ''searchScope=pageOnly'') ([[1639][https://github.com/unclebob/fitnesse/pull/1639]]).
@@ -11,6 +13,11 @@
  * Allow old versions to be removed when deleting a page ([[1618][https://github.com/unclebob/fitnesse/pull/1618]]).
  * Rerun pages for filtered suite runs now include the !-suiteFilter-! tag in their name (e.g. !-RerunLastFailures_MySuite_suiteFilter_smoke-!), allowing parallel runs using different !-suiteFilter-! tags so each maintain their own independent set of failures for rerun. ([[1620][https://github.com/unclebob/fitnesse/pull/1620]])
  * Fix symbolic links orphaned by wiki import ([[1622][https://github.com/unclebob/fitnesse/pull/1622]]).
+ * Run processResources before launching !-FitNesse-! in VS Code ([[1623][https://github.com/unclebob/fitnesse/pull/1623]]).
+ * Compile Java sources as UTF-8 ([[1624][https://github.com/unclebob/fitnesse/pull/1624]]).
+ * Fix content filter not being applied when saving pages ([[1625][https://github.com/unclebob/fitnesse/pull/1625]]).
+ * The account page no longer returns page data as JSON for format=json ([[1626][https://github.com/unclebob/fitnesse/pull/1626]]).
+ * The page type input of the properties and search properties forms is now called pageType (!-PageType-! is still accepted), the navigation checkboxes of the property search now work and the !-RestfulServices-! documentation was updated ([[1627][https://github.com/unclebob/fitnesse/pull/1627]]).
  * Gradle 8.14.6.
  * Updated some dependencies
 
