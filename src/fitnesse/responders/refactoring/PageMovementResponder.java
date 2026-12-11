@@ -19,6 +19,9 @@ import java.util.List;
 
 public abstract class PageMovementResponder implements SecureResponder {
 
+  static final String INCLUDE_SYMBOLIC_LINKS = "includeSymLinks";
+  static final String INCLUDE_SYMBOLIC_LINKS_PROPERTY = "Refactor.includeSymLinks";
+
   protected String oldNameOfPageToBeMoved;
   protected WikiPage oldRefactoredPage;
   protected WikiPage newParentPage;
@@ -55,7 +58,8 @@ public abstract class PageMovementResponder implements SecureResponder {
     }
 
     if (request.hasInput("refactorReferences")) {
-      ReferenceRenamingTraverser.renameReferences(context.getRootPage(), getReferenceRenamer());
+      WikiPage root = context.getRootPage();
+      ReferenceRenamingTraverser.renameReferences(root, getReferenceRenamer(), referencePruningStrategy(context, request, root));
     }
     execute();
 
@@ -63,6 +67,18 @@ public abstract class PageMovementResponder implements SecureResponder {
     response.redirect(context.contextRoot, createRedirectionUrl(newParentPage, getNewPageName()));
 
     return response;
+  }
+
+  /**
+   * @return the strategy that skips symbolic links to pages of this wiki when looking for references: if the
+   * includeSymLinks input is "false", or without that input if the Refactor.includeSymLinks property is "false".
+   * Otherwise all symbolic links are followed, as before.
+   */
+  private static PagePruningStrategy referencePruningStrategy(FitNesseContext context, Request request, WikiPage root) {
+    String include = request.hasInput(INCLUDE_SYMBOLIC_LINKS)
+      ? request.getInput(INCLUDE_SYMBOLIC_LINKS)
+      : context.getProperty(INCLUDE_SYMBOLIC_LINKS_PROPERTY);
+    return "false".equalsIgnoreCase(include) ? new InternalSymbolicLinkPruningStrategy(root) : new NoPruningStrategy();
   }
 
   protected boolean getAndValidateRefactoredPage(FitNesseContext context, Request request) {

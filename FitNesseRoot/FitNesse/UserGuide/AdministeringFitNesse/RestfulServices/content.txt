@@ -55,6 +55,7 @@
 | movePage | | moves the selected page below a different parent. |
 | | newLocation | The full path name of the page that will be the new parent. |
 | | refactorReferences | If present, references to the moved page are updated as well. |
+| | includeSymLinks | "false" skips symbolic links to pages of this wiki, and the pages below them, when changing references; links to other wikis (''file:'' links) are still followed. "true" (or no value) follows all links. Without it the ''Refactor.includeSymLinks'' property decides, which follows them by default. See [[!-ConfigurationFile-!][<UserGuide.AdministeringFitNesse.ConfigurationFile]]. |
 | names | | Displays a list of the pages at the current level.  If no page name is supplied, then the list is all the pages at the top level.  Otherwise it is the list of direct children (not grandchildren) of the supplied page. |
 | | format=json | returns the list as a JSON array |
 | | Recursive | prints also child, grand-child, ... pages |
@@ -105,6 +106,7 @@
 | renamePage | | Renames the selected page. |
 | | newName | The new name for the page.  Must be a simple wiki word without any dots.  You can't use this responder to move a page! |
 | | refactorReferences | If present, references to the renamed page are updated as well. |
+| | includeSymLinks | "false" skips symbolic links to pages of this wiki, and the pages below them, when changing references; links to other wikis (''file:'' links) are still followed. "true" (or no value) follows all links. Without it the ''Refactor.includeSymLinks'' property decides, which follows them by default. See [[!-ConfigurationFile-!][<UserGuide.AdministeringFitNesse.ConfigurationFile]]. |
 | replace | | Replaces text in the selected page and its children.  Returns an HTML table of the changed pages. |
 | | searchString | For text replace, this is a regular expression.  For method replace, it is a line from wiki which evaluates to a method or a scenario name. |
 | | replacementString | The string to replace the matches of ''searchString'' with. |
@@ -136,6 +138,7 @@
 | | searchType | May be "title" or "content".  If absent or "title" then searches for pages whose names contain the ''searchString'', otherwise searches for pages whose content contains the ''searchString''. |
 | | isMethodSearch | If present, a method search is performed instead of a text search.  Only works together with searchType=content. |
 | | searchScope | Limits the search to the pages below the given ancestor page name, or the word "root" to search the whole wiki.  Otherwise the selected page and its children are searched. |
+| | includeSymLinks | "false" skips symbolic links and the pages below them, "true" (or no value) searches them too. Without it the ''Search.includeSymLinks'' property decides, which searches them by default. See [[!-ConfigurationFile-!][<UserGuide.AdministeringFitNesse.ConfigurationFile]]. |
 | searchForm | | Returns the search form that allows users to specify a search. |
 | searchProperties | | Returns a list of pages that match the search criteria |
 | | pageType | a comma separated list of page types to include in the search {Static, Test, Suite}.  (The former name !-PageType-! is still accepted.) |
@@ -145,6 +148,7 @@
 | | Special | a list of !-{SetUp, TearDown}-! or the word "Any".  The listed kinds of setup/teardown pages are included, the ones not listed are excluded from the search. |
 | | Prune | Only find pages with the "skipped" attribute selected.  (The former name ''obsolete'' is still accepted.) |
 | | searchScope | Limits the search to the pages below the given ancestor page name, or the word "root" to search the whole wiki. |
+| | includeSymLinks | "false" skips symbolic links and the pages below them, "true" (or no value) searches them too. Without it the ''Search.includeSymLinks'' property decides, which searches them by default. See [[!-ConfigurationFile-!][<UserGuide.AdministeringFitNesse.ConfigurationFile]]. |
 | shutdown | | Shuts !-FitNesse-! down. |
 | stoptest | | Stops running tests. |
 | | id | If present, is the id of the test run to stop, as returned in the ''X-FitNesse-Test-Id'' header of the ''test'' or ''suite'' response.  Otherwise stops ''all'' running tests. |
@@ -189,6 +193,7 @@
 | | version | The version identifier.  The version identifier is just the name of the zip file (without the .zip) that holds the version.  The format of this file name is (generally) ''user''-''id''-''yyyyMMddHHmmss'' where user might not be present. |
 | | ''key''=''value'' | If present creates a markup variable with ''key'' as name & ''value'' as value.  ''key'' and ''value'' can be any string values.  Multiple pairs can be specified.  |
 | whereUsed | | Returns a list of pages that contains references (links) to the selected page |
+| | includeSymLinks | "false" skips symbolic links and the pages below them, "true" (or no value) looks through them too. Pages that have a symbolic link to the selected page are found either way. Without it the ''!-WhereUsed.includeSymLinks-!'' property decides, which looks through them by default. See [[!-ConfigurationFile-!][<UserGuide.AdministeringFitNesse.ConfigurationFile]]. |
 | variables | | Returns a list of variables that are available on this page |
 
  * ''nochunk''  can be added to many urls to turn off chunking.  This is most useful for test and suite urls when writing programs to parse the output.
