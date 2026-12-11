@@ -15,7 +15,6 @@ import fitnesse.wiki.PageType;
 import fitnesse.wiki.SymbolicLinkPruningStrategy;
 import fitnesse.wiki.WikiPage;
 import fitnesse.wiki.search.PageFinder;
-import fitnesse.wiki.search.WikiPageFinder;
 
 import java.io.IOException;
 import java.util.LinkedList;
@@ -117,23 +116,34 @@ public abstract class ResultResponder extends ChunkingResponder implements
 
   private void search(TraversalListener<WikiPage> observer) {
     PageFinder pageFinder = getPageFinder(observer);
-    if (pageFinder instanceof WikiPageFinder && !includeSymbolicLinks()) {
-      WikiPage searchScope = getSearchScope();
-      ((WikiPageFinder) pageFinder).search(searchScope, new SymbolicLinkPruningStrategy(searchScope));
-    } else if (pageFinder != null) {
-      pageFinder.search(getSearchScope());
+    if (pageFinder == null) {
+      return;
+    }
+    WikiPage searchScope = getSearchScope();
+    if (includeSymbolicLinks()) {
+      pageFinder.search(searchScope);
+    } else {
+      pageFinder.search(searchScope, new SymbolicLinkPruningStrategy(searchScope));
     }
   }
 
   /**
    * @return true to also search the pages behind symbolic links: the includeSymLinks input if given,
-   * otherwise the Search.includeSymLinks property, true by default.
+   * otherwise the property named by {@link #getIncludeSymbolicLinksProperty()}, true by default.
    */
   private boolean includeSymbolicLinks() {
     String include = request.hasInput(INCLUDE_SYMBOLIC_LINKS)
       ? request.getInput(INCLUDE_SYMBOLIC_LINKS)
-      : context.getProperty(INCLUDE_SYMBOLIC_LINKS_PROPERTY);
+      : context.getProperty(getIncludeSymbolicLinksProperty());
     return !"false".equalsIgnoreCase(include);
+  }
+
+  /**
+   * @return the name of the property that decides whether symbolic links are followed
+   * when the request has no includeSymLinks input.
+   */
+  protected String getIncludeSymbolicLinksProperty() {
+    return INCLUDE_SYMBOLIC_LINKS_PROPERTY;
   }
 
   /**

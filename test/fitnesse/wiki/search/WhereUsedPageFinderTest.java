@@ -3,6 +3,7 @@ package fitnesse.wiki.search;
 import fitnesse.wiki.HitCollector;
 import fitnesse.wiki.PageData;
 import fitnesse.wiki.PathParser;
+import fitnesse.wiki.SymbolicLinkPruningStrategy;
 import fitnesse.wiki.SymbolicPage;
 import fitnesse.wiki.WikiPage;
 import fitnesse.wiki.WikiPageProperty;
@@ -166,5 +167,43 @@ public class WhereUsedPageFinderTest {
     WhereUsedPageFinder whereUsed = new WhereUsedPageFinder(pageThree, hits);
     whereUsed.search(root);
     hits.assertPagesFound(pageTwoChild.getName());
+  }
+
+  @Test
+  public void testFinderFollowsSymbolicLinksByDefault() {
+    addSymbolicLinkToPageTwo();
+
+    WhereUsedPageFinder whereUsed = new WhereUsedPageFinder(pageOne, hits);
+    whereUsed.search(pageThree);
+    hits.assertPagesFound(pageTwoChild.getName());
+  }
+
+  @Test
+  public void testFinderSkipsPagesThePruningStrategySkips() {
+    addSymbolicLinkToPageTwo();
+
+    WhereUsedPageFinder whereUsed = new WhereUsedPageFinder(pageOne, hits);
+    whereUsed.search(pageThree, new SymbolicLinkPruningStrategy(pageThree));
+    hits.assertPagesFound();
+  }
+
+  @Test
+  public void testFinderFindsSymbolicLinksToThePageWhenSkippingThem() {
+    PageData data = pageOne.getData();
+    data.getProperties().set(SymbolicPage.PROPERTY_NAME).set("SymbThree", "." + pageThree.getFullPath().toString());
+    pageOne.commit(data);
+
+    WhereUsedPageFinder whereUsed = new WhereUsedPageFinder(pageThree, hits);
+    whereUsed.search(root, new SymbolicLinkPruningStrategy(root));
+    hits.assertPagesFound(pageOne.getName());
+  }
+
+  /**
+   * Below PageThree, PageTwo.ChildPage (which refers to .PageOne) is only reached via this link.
+   */
+  private void addSymbolicLinkToPageTwo() {
+    PageData data = pageThree.getData();
+    data.getProperties().set(SymbolicPage.PROPERTY_NAME).set("SymbTwo", "." + pageTwo.getFullPath().toString());
+    pageThree.commit(data);
   }
 }

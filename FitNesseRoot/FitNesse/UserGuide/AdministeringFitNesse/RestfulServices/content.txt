@@ -191,6 +191,7 @@
 | | version | The version identifier.  The version identifier is just the name of the zip file (without the .zip) that holds the version.  The format of this file name is (generally) ''user''-''id''-''yyyyMMddHHmmss'' where user might not be present. |
 | | ''key''=''value'' | If present creates a markup variable with ''key'' as name & ''value'' as value.  ''key'' and ''value'' can be any string values.  Multiple pairs can be specified.  |
 | whereUsed | | Returns a list of pages that contains references (links) to the selected page |
+| | includeSymLinks | "false" skips symbolic links and the pages below them, "true" (or no value) looks through them too. Pages that have a symbolic link to the selected page are found either way. Without it the ''!-WhereUsed.includeSymLinks-!'' property decides, which looks through them by default. See [[!-ConfigurationFile-!][<UserGuide.AdministeringFitNesse.ConfigurationFile]]. |
 | variables | | Returns a list of variables that are available on this page |
 
  * ''nochunk''  can be added to many urls to turn off chunking.  This is most useful for test and suite urls when writing programs to parse the output.

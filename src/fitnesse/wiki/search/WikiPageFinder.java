@@ -20,6 +20,7 @@ public abstract class WikiPageFinder implements PageFinder {
     page.getPageCrawler().traverse(traverser, new NoPruningStrategy());
   }
 
+  @Override
   public void search(WikiPage page, PagePruningStrategy strategy) {
     page.getPageCrawler().traverse(traverser, strategy);
   }
