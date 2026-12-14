@@ -10,7 +10,9 @@ import fitnesse.components.Traverser;
 import fitnesse.html.template.HtmlPage;
 import fitnesse.html.template.PageTitle;
 import fitnesse.responders.ChunkingResponder;
+import fitnesse.wiki.NoPruningStrategy;
 import fitnesse.wiki.PageCrawler;
+import fitnesse.wiki.PagePruningStrategy;
 import fitnesse.wiki.PageType;
 import fitnesse.wiki.SymbolicLinkPruningStrategy;
 import fitnesse.wiki.WikiPage;
@@ -44,6 +46,7 @@ public abstract class ResultResponder extends ChunkingResponder implements
   static final String[] SPECIAL_ATTRIBUTES = { "SetUp", "TearDown" };
   static final String INCLUDE_SYMBOLIC_LINKS = "includeSymLinks";
   static final String INCLUDE_SYMBOLIC_LINKS_PROPERTY = "Search.includeSymLinks";
+  static final String SEARCH_THREADS_PROPERTY = "Search.threads";
 
   private long searchStartTime;
   private long searchEndTime;
@@ -117,9 +120,10 @@ public abstract class ResultResponder extends ChunkingResponder implements
 
   private void search(TraversalListener<WikiPage> observer) {
     PageFinder pageFinder = getPageFinder(observer);
-    if (pageFinder instanceof WikiPageFinder && !includeSymbolicLinks()) {
-      WikiPage searchScope = getSearchScope();
-      ((WikiPageFinder) pageFinder).search(searchScope, new SymbolicLinkPruningStrategy(searchScope));
+    if (pageFinder instanceof WikiPageFinder) {
+      PagePruningStrategy strategy = includeSymbolicLinks()
+        ? new NoPruningStrategy() : new SymbolicLinkPruningStrategy();
+      ((WikiPageFinder) pageFinder).search(getSearchScope(), strategy, getSearchThreads());
     } else if (pageFinder != null) {
       pageFinder.search(getSearchScope());
     }
@@ -134,6 +138,24 @@ public abstract class ResultResponder extends ChunkingResponder implements
       ? request.getInput(INCLUDE_SYMBOLIC_LINKS)
       : context.getProperty(INCLUDE_SYMBOLIC_LINKS_PROPERTY);
     return !"false".equalsIgnoreCase(include);
+  }
+
+  /**
+   * @return the number of threads to load pages with: the Search.threads property, 1 by default.
+   */
+  public int getSearchThreads() {
+    return searchThreads(context.getProperty(SEARCH_THREADS_PROPERTY));
+  }
+
+  static int searchThreads(String property) {
+    if (property == null) {
+      return 1;
+    }
+    try {
+      return Math.max(1, Integer.parseInt(property.trim()));
+    } catch (NumberFormatException e) {
+      return 1;
+    }
   }
 
   /**

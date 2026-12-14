@@ -12,8 +12,14 @@ import fitnesse.wiki.*;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Properties;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import static util.RegexTestCase.assertDoesntHaveRegexp;
 import static util.RegexTestCase.assertHasRegexp;
 import static util.RegexTestCase.assertSubString;
@@ -251,6 +257,40 @@ public class SearchResponderTest {
 
     assertSubString("<a href=\"SomePage.SymLink.LinkedChild\">", content);
     assertDoesntHaveRegexp("SomePage\\.SymLink\\.InnerLink", content);
+  }
+
+  @Test
+  public void searchThreadsComeFromThePropertyAndDefaultToOne() {
+    assertEquals(1, ResultResponder.searchThreads(null));
+    assertEquals(3, ResultResponder.searchThreads("3"));
+    assertEquals(8, ResultResponder.searchThreads(" 8 "));
+    assertEquals(1, ResultResponder.searchThreads("0"));
+    assertEquals(1, ResultResponder.searchThreads("many"));
+  }
+
+  @Test
+  public void searchWithMoreThreadsFindsSamePages() throws Exception {
+    addSymbolicLinkToLinkedPage();
+    request.addInput("searchScope", "root");
+    request.addInput("includeSymLinks", "on");
+    String sequential = getResponseContentUsingSearchString("linked content");
+    assertEquals(1, responder.getSearchThreads());
+    useContextWithProperty("Search.threads", "4");
+    addSymbolicLinkToLinkedPage();
+    String parallel = getResponseContentUsingSearchString("linked content");
+
+    assertEquals(4, responder.getSearchThreads());
+    assertEquals(resultRows(sequential), resultRows(parallel));
+    assertTrue(resultRows(parallel).contains("SomePage.SymLink.InnerLink"));
+  }
+
+  private List<String> resultRows(String content) {
+    List<String> rows = new ArrayList<>();
+    Matcher matcher = Pattern.compile("<a href=\"([^\"?]+)\">").matcher(content);
+    while (matcher.find()) {
+      rows.add(matcher.group(1));
+    }
+    return rows;
   }
 
   private void useContextWithProperty(String name, String value) {
