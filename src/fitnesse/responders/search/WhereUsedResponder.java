@@ -9,6 +9,8 @@ import fitnesse.wiki.search.WhereUsedPageFinder;
 
 public class WhereUsedResponder extends ResultResponder {
 
+  static final String WHERE_USED_INCLUDE_SYMBOLIC_LINKS_PROPERTY = "WhereUsed.includeSymLinks";
+
   @Override
   public PageFinder getPageFinder(TraversalListener<WikiPage> observer) {
     return new WhereUsedPageFinder(page, observer);
@@ -17,6 +19,11 @@ public class WhereUsedResponder extends ResultResponder {
   @Override
   protected WikiPage getSearchScope() {
     return root;
+  }
+
+  @Override
+  protected String getIncludeSymbolicLinksProperty() {
+    return WHERE_USED_INCLUDE_SYMBOLIC_LINKS_PROPERTY;
   }
 
   @Override
