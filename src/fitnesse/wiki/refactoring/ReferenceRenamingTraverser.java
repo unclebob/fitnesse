@@ -10,7 +10,15 @@ import java.util.Set;
 public class ReferenceRenamingTraverser implements TraversalListener<WikiPage> {
 
   public static void renameReferences(WikiPage root, ChangeReference changeReference) {
-    root.getPageCrawler().traverse(new ReferenceRenamingTraverser(changeReference), new NoPruningStrategy());
+    renameReferences(root, changeReference, new NoPruningStrategy());
+  }
+
+  /**
+   * Like {@link #renameReferences(WikiPage, ChangeReference)}, but leaves out the pages the strategy prunes,
+   * and the pages below them.
+   */
+  public static void renameReferences(WikiPage root, ChangeReference changeReference, PagePruningStrategy strategy) {
+    root.getPageCrawler().traverse(new ReferenceRenamingTraverser(changeReference), strategy);
   }
 
   private final ChangeReference changeReference;

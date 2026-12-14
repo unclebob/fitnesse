@@ -57,8 +57,13 @@ public class WhereUsedPageFinder implements TraversalListener<WikiPage>, PageFin
 
   @Override
   public void search(WikiPage page) {
+    search(page, new NoPruningStrategy());
+  }
+
+  @Override
+  public void search(WikiPage page, PagePruningStrategy strategy) {
     hits.clear();
-    page.getPageCrawler().traverse(this, new NoPruningStrategy());
+    page.getPageCrawler().traverse(this, strategy);
   }
 
   private void addHit() {
