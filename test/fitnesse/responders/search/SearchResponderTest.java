@@ -12,8 +12,15 @@ import fitnesse.wiki.*;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Properties;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static util.RegexTestCase.assertDoesntHaveRegexp;
 import static util.RegexTestCase.assertHasRegexp;
 import static util.RegexTestCase.assertSubString;
@@ -134,6 +141,22 @@ public class SearchResponderTest {
   }
 
   @Test
+  public void searchWithQueryStringCanBeSavedAsLink() throws Exception {
+    request.setQueryString("responder=search&searchType=content&searchString=something");
+    String content = getResponseContentUsingSearchString("something");
+
+    assertSubString("To save this search as a link", content);
+    assertSubString("?responder=search&searchType=content&searchString=something]]", content);
+  }
+
+  @Test
+  public void searchWithoutQueryStringCannotBeSavedAsLink() throws Exception {
+    String content = getResponseContentUsingSearchString("something");
+
+    assertDoesntHaveRegexp("To save this search as a link", content);
+  }
+
+  @Test
   public void testLeadingAndTrailingWhitespaceIsIgnored() throws Exception {
     String content = getResponseContentUsingSearchString("  something  ");
 
@@ -251,6 +274,95 @@ public class SearchResponderTest {
 
     assertSubString("<a href=\"SomePage.SymLink.LinkedChild\">", content);
     assertDoesntHaveRegexp("SomePage\\.SymLink\\.InnerLink", content);
+  }
+
+  @Test
+  public void wildcardPatternMatchesAnyCharactersForAsterisk() {
+    assertEquals("\\QSome\\E.*\\QTest\\E", SearchResponder.wildcardPattern("Some*Test").pattern());
+    assertEquals(".*", SearchResponder.wildcardPattern("*").pattern());
+    assertEquals("\\Qa.b\\E.*", SearchResponder.wildcardPattern("a.b*").pattern());
+  }
+
+  @Test
+  public void titleSearchWithWildcards() throws Exception {
+    request.addInput("searchType", "Search Titles");
+    request.addInput("useWildcards", "on");
+    String content = getResponseContentUsingSearchString("some*test");
+
+    assertSubString("<a href=\"SomePage.SomeTest\">", content);
+    assertDoesntHaveRegexp("<a href=\"SomePage.SomeSuite\">", content);
+  }
+
+  @Test
+  public void asteriskIsLiteralWithoutWildcards() throws Exception {
+    request.addInput("searchType", "Search Titles");
+    String content = getResponseContentUsingSearchString("some*test");
+
+    assertSubString("No pages matched your search criteria.", content);
+  }
+
+  @Test
+  public void asteriskAloneFindsAllPages() throws Exception {
+    request.addInput("searchType", "Search Titles");
+    request.addInput("searchScope", "root");
+    request.addInput("useWildcards", "on");
+    String content = getResponseContentUsingSearchString("*");
+
+    assertSubString("<a href=\"SomePage\">", content);
+    assertSubString("<a href=\"SomePage.SomeTest\">", content);
+    assertSubString("<a href=\"SomePage.SomeSuite\">", content);
+  }
+
+  @Test
+  public void contentSearchWithWildcards() throws Exception {
+    request.addInput("searchType", "Search Content");
+    request.addInput("useWildcards", "on");
+    request.addInput("searchScope", "root");
+    String content = getResponseContentUsingSearchString("TEST*content");
+
+    assertSubString("<a href=\"SomePage.SomeTest\">", content);
+    assertDoesntHaveRegexp("<a href=\"SomePage.SomeSuite\">", content);
+  }
+
+  @Test
+  public void searchShowsNoChangedLines() {
+    responder.setRequest(request);
+    assertFalse(responder.showsChangedLines());
+    assertTrue(responder.getChangedLines(context.getRootPage()).isEmpty());
+  }
+
+  @Test
+  public void searchThreadsComeFromThePropertyAndDefaultToOne() {
+    assertEquals(1, ResultResponder.searchThreads(null));
+    assertEquals(3, ResultResponder.searchThreads("3"));
+    assertEquals(8, ResultResponder.searchThreads(" 8 "));
+    assertEquals(1, ResultResponder.searchThreads("0"));
+    assertEquals(1, ResultResponder.searchThreads("many"));
+  }
+
+  @Test
+  public void searchWithMoreThreadsFindsSamePages() throws Exception {
+    addSymbolicLinkToLinkedPage();
+    request.addInput("searchScope", "root");
+    request.addInput("includeSymLinks", "on");
+    String sequential = getResponseContentUsingSearchString("linked content");
+    assertEquals(1, responder.getSearchThreads());
+    useContextWithProperty("Search.threads", "4");
+    addSymbolicLinkToLinkedPage();
+    String parallel = getResponseContentUsingSearchString("linked content");
+
+    assertEquals(4, responder.getSearchThreads());
+    assertEquals(resultRows(sequential), resultRows(parallel));
+    assertTrue(resultRows(parallel).contains("SomePage.SymLink.InnerLink"));
+  }
+
+  private List<String> resultRows(String content) {
+    List<String> rows = new ArrayList<>();
+    Matcher matcher = Pattern.compile("<a href=\"([^\"?]+)\">").matcher(content);
+    while (matcher.find()) {
+      rows.add(matcher.group(1));
+    }
+    return rows;
   }
 
   private void useContextWithProperty(String name, String value) {

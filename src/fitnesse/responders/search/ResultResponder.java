@@ -10,14 +10,18 @@ import fitnesse.components.Traverser;
 import fitnesse.html.template.HtmlPage;
 import fitnesse.html.template.PageTitle;
 import fitnesse.responders.ChunkingResponder;
+import fitnesse.wiki.NoPruningStrategy;
 import fitnesse.wiki.PageCrawler;
+import fitnesse.wiki.PagePruningStrategy;
 import fitnesse.wiki.PageType;
 import fitnesse.wiki.SymbolicLinkPruningStrategy;
 import fitnesse.wiki.WikiPage;
+import fitnesse.wiki.refactoring.ChangedLines;
 import fitnesse.wiki.search.PageFinder;
 import fitnesse.wiki.search.WikiPageFinder;
 
 import java.io.IOException;
+import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
@@ -43,7 +47,9 @@ public abstract class ResultResponder extends ChunkingResponder implements
   static final String SEARCH_ATTRIBUTE_SKIP = PropertyPRUNE;
   static final String[] SPECIAL_ATTRIBUTES = { "SetUp", "TearDown" };
   static final String INCLUDE_SYMBOLIC_LINKS = "includeSymLinks";
+  static final String SEARCH_SCOPE_PAGE_ONLY = "pageOnly";
   static final String INCLUDE_SYMBOLIC_LINKS_PROPERTY = "Search.includeSymLinks";
+  static final String SEARCH_THREADS_PROPERTY = "Search.threads";
 
   private long searchStartTime;
   private long searchEndTime;
@@ -56,7 +62,7 @@ public abstract class ResultResponder extends ChunkingResponder implements
   protected WikiPage getSearchScope() {
     String searchScope = request.getInput("searchScope");
 
-    if (searchScope == null || searchScope.isEmpty())
+    if (searchScope == null || searchScope.isEmpty() || isPageOnly())
       return page;
     else if(searchScope.equalsIgnoreCase("root"))
       return root;
@@ -117,12 +123,22 @@ public abstract class ResultResponder extends ChunkingResponder implements
 
   private void search(TraversalListener<WikiPage> observer) {
     PageFinder pageFinder = getPageFinder(observer);
-    if (pageFinder instanceof WikiPageFinder && !includeSymbolicLinks()) {
+    if (pageFinder instanceof WikiPageFinder) {
       WikiPage searchScope = getSearchScope();
-      ((WikiPageFinder) pageFinder).search(searchScope, new SymbolicLinkPruningStrategy(searchScope));
+      PagePruningStrategy strategy;
+      if (isPageOnly()) {
+        strategy = candidate -> candidate != searchScope;
+      } else {
+        strategy = includeSymbolicLinks() ? new NoPruningStrategy() : new SymbolicLinkPruningStrategy();
+      }
+      ((WikiPageFinder) pageFinder).search(searchScope, strategy, getSearchThreads());
     } else if (pageFinder != null) {
       pageFinder.search(getSearchScope());
     }
+  }
+
+  private boolean isPageOnly() {
+    return SEARCH_SCOPE_PAGE_ONLY.equalsIgnoreCase(request.getInput("searchScope"));
   }
 
   /**
@@ -134,6 +150,46 @@ public abstract class ResultResponder extends ChunkingResponder implements
       ? request.getInput(INCLUDE_SYMBOLIC_LINKS)
       : context.getProperty(INCLUDE_SYMBOLIC_LINKS_PROPERTY);
     return !"false".equalsIgnoreCase(include);
+  }
+
+  /**
+   * @return the number of threads to load pages with: the Search.threads property, 1 by default.
+   */
+  public int getSearchThreads() {
+    return searchThreads(context.getProperty(SEARCH_THREADS_PROPERTY));
+  }
+
+  static int searchThreads(String property) {
+    if (property == null) {
+      return 1;
+    }
+    try {
+      return Math.max(1, Integer.parseInt(property.trim()));
+    } catch (NumberFormatException e) {
+      return 1;
+    }
+  }
+
+  /**
+   * @return true if repeating the request only searches, so it can be saved as a link.
+   */
+  public boolean canBeSavedAsLink() {
+    return true;
+  }
+
+  /**
+   * @return true to show the lines each result would change, see {@link #getChangedLines(WikiPage)}.
+   */
+  public boolean showsChangedLines() {
+    return false;
+  }
+
+  /**
+   * @param page a search result
+   * @return the lines of the page before and after the change this responder would make, empty if there are none.
+   */
+  public List<ChangedLines> getChangedLines(WikiPage page) {
+    return Collections.emptyList();
   }
 
   /**
