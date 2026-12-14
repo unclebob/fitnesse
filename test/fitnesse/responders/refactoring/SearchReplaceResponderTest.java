@@ -91,6 +91,20 @@ public class SearchReplaceResponderTest extends ResponderTestCase {
   }
 
   @Test
+  public void replacesWithOneThreadOnlyAlthoughConfiguredForMore() throws Exception {
+    Properties properties = new Properties();
+    properties.setProperty("Search.threads", "4");
+    context = FitNesseUtil.makeTestContext(properties);
+    root = context.getRootPage();
+    somePage = WikiPageUtil.addPage(root, pagePath, "has something in it");
+
+    getResponseContentUsingSearchReplaceString("something", "replacedthing");
+
+    assertEquals(1, ((SearchReplaceResponder) responder).getSearchThreads());
+    assertEquals("has replacedthing in it", somePage.getData().getContent());
+  }
+
+  @Test
   public void skipsPagesBehindSymbolicLinksWhenConfigured() throws Exception {
     Properties properties = new Properties();
     properties.setProperty("Search.includeSymLinks", "false");
