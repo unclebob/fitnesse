@@ -6,6 +6,9 @@ import static org.mockito.Mockito.*;
 import static org.junit.Assert.*;
 
 import fitnesse.FitNesseVersion;
+import fitnesse.util.Clock;
+import fitnesse.util.DateAlteringClock;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.w3c.dom.Element;
@@ -20,10 +23,17 @@ public class SuiteExecutionReportTest {
   private SuiteExecutionReport report1;
   private SuiteExecutionReport report2;
 
-   @Before
+  @Before
   public void setUp() throws Exception {
+    // reports keep the time they were created, so both must be created at the same time to be equal
+    new DateAlteringClock(Clock.currentDate()).freeze();
     report1 = new SuiteExecutionReport(new FitNesseVersion("version"), "rootPath");
     report2 = new SuiteExecutionReport(new FitNesseVersion("version"), "rootPath");
+  }
+
+  @After
+  public void tearDown() {
+    Clock.restoreDefaultClock();
   }
 
   @Test
