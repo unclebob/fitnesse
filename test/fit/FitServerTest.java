@@ -17,6 +17,7 @@ import java.io.OutputStream;
 import java.io.PrintStream;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.concurrent.TimeUnit;
 
 import fitnesse.socketservice.PlainServerSocketFactory;
 
@@ -46,8 +47,13 @@ public class FitServerTest {
 
   @After
   public void tearDown() throws Exception {
-    if (process != null)
+    if (process != null) {
       process.destroy();
+      // a process still running would delete its sentinel file while the next test deletes it too
+      if (!process.waitFor(10, TimeUnit.SECONDS)) {
+        process.destroyForcibly().waitFor();
+      }
+    }
     if (socket != null)
       socket.close();
     if (serverSocket != null)
