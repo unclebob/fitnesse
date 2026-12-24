@@ -109,7 +109,7 @@ public class PropertiesResponder implements SecureResponder {
     }
     if (pageData.hasAttribute(SUITES)) {
       JSONArray tags = new JSONArray();
-      for(String tag : pageData.getAttribute(SUITES).split(",")) {
+      for(String tag : StringUtils.defaultString(pageData.getAttribute(SUITES)).split(",")) {
         if (StringUtils.isNotBlank(tag)) {
           tags.put(tag.trim());
         }

@@ -15,10 +15,16 @@ import fitnesse.wiki.WikiImportProperty;
 import fitnesse.wiki.WikiPage;
 import fitnesse.wiki.WikiPageProperty;
 import fitnesse.wiki.WikiPageUtil;
+import fitnesse.wiki.fs.FileSystemPageFactory;
+import fitnesse.wiki.fs.MemoryFileSystem;
+import fitnesse.wiki.fs.SimpleFileVersionsController;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Before;
 import org.junit.Test;
+
+import java.io.File;
+import java.util.Properties;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -155,6 +161,27 @@ public class PropertiesResponderTest {
     assertFalse(jsonObject.getBoolean(WikiPageProperty.SECURE_WRITE));
     assertFalse(jsonObject.getBoolean(WikiPageProperty.SECURE_TEST));
     assertFalse(jsonObject.getBoolean(WikiPageProperty.DISABLE_TESTHISTORY));
+  }
+
+  @Test
+  public void testJsonResponseWithEmptyTagsInPropertiesFile() throws Exception {
+    MemoryFileSystem fileSystem = new MemoryFileSystem();
+    context = FitNesseUtil.makeTestContext(new FileSystemPageFactory(fileSystem, new SimpleFileVersionsController(fileSystem)), new Properties());
+    File pageDirectory = new File(context.getRootPagePath(), "PageOne");
+    fileSystem.makeFile(new File(pageDirectory, "content.txt"), "");
+    fileSystem.makeFile(new File(pageDirectory, "properties.xml"), "<properties><Edit/><Suites/></properties>");
+
+    MockRequest request = new MockRequest();
+    request.setResource("PageOne");
+    request.addInput("format", "json");
+
+    Responder responder = new PropertiesResponder();
+    SimpleResponse response = (SimpleResponse) responder.makeResponse(context, request);
+    assertEquals("application/json", response.getContentType());
+    JSONObject jsonObject = new JSONObject(response.getContent());
+
+    assertTrue(jsonObject.getBoolean("Edit"));
+    assertEquals(0, jsonObject.getJSONArray("Suites").length());
   }
 
 
