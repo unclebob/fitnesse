@@ -23,18 +23,17 @@ See [[Report Tables][>ReportTables]] to see how to use the different geometries 
 Here is the fixture for the above table.{{{
 package fitnesse.slim.test;
 
-import static fitnesse.util.ListUtility.*;
-
+import java.util.Arrays;
 import java.util.List;
 
 public class Bowling {
   public List doTable(List<List<String>> table) {
     Game g = new Game();
-    List rollResults = list("","","","","","","","","","","","","","","","","","","","","");
-    List scoreResults = list("","","","","","","","","","","","","","","","","","","","","");
+    List rollResults = Arrays.asList("","","","","","","","","","","","","","","","","","","","","");
+    List scoreResults = Arrays.asList("","","","","","","","","","","","","","","","","","","","","");
     rollBalls(table, g);
     evaluateScores(g, table.get(1), scoreResults);
-    return list(rollResults, scoreResults);
+    return Arrays.asList(rollResults, scoreResults);
   }
 
   private void evaluateScores(Game g, List<String> scoreRow, List scoreResults) {
